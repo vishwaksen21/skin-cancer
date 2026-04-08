@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Register — DermAI{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width:500px;">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🩺</div>
+      <div class="auth-title">Create Account</div>
+      <div class="auth-subtitle">Join DermAI — Early Detection Saves Lives</div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger">⚠ {{ error }}</div>
+    {% endif %}
+
+    <!-- Role Selector -->
+    <div class="role-tabs">
+      <div class="role-tab active" data-role="customer" id="tab-customer">👤 Patient</div>
+      <div class="role-tab" data-role="doctor" id="tab-doctor">🩺 Doctor</div>
+    </div>
+    <input type="hidden" name="role" id="role-input" value="customer" />
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="role" id="role-hidden" value="customer" />
+
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="form-control" placeholder="Dr. Jane Smith" required minlength="2" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="you@hospital.com" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div style="position:relative;">
+          <input type="password" id="password" name="password" class="form-control" placeholder="At least 6 characters"
+            required minlength="6" style="padding-right:48px;" />
+          <button type="button" onclick="togglePassword('password')"
+            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-muted);">👁</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="••••••••" required />
+      </div>
+
+      <!-- Doctor code field (hidden by default) -->
+      <div class="form-group" id="doctor-code-field" style="display:none;">
+        <label class="form-label" for="doctor_code">🔑 Doctor Verification Code</label>
+        <input type="text" id="doctor_code" name="doctor_code" class="form-control"
+          placeholder="Enter your hospital verification code" />
+        <div class="form-hint">Contact your hospital administration for the verification code.</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg" style="margin-top:4px;">
+        🚀 Create Account
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <p style="text-align:center;font-size:14px;color:var(--text-muted);">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}" style="font-weight:600;">Sign in →</a>
+    </p>
+  </div>
+</div>
+
+<script>
+// Sync role tabs with hidden input
+document.querySelectorAll('.role-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const role = tab.dataset.role;
+    document.getElementById('role-hidden').value = role;
+    document.getElementById('doctor-code-field').style.display = role === 'doctor' ? 'block' : 'none';
+  });
+});
+</script>
+{% endblock %}

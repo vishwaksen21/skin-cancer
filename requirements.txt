@@ -1,0 +1,16 @@
+Flask==3.0.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.2.1
+WTForms==3.1.2
+Werkzeug==3.0.3
+SQLAlchemy==2.0.30
+tensorflow==2.16.1
+Pillow==10.3.0
+numpy==1.26.4
+python-dotenv==1.0.1
+gunicorn==21.2.0
+pytest==8.1.1
+psycopg2-binary==2.9.9
+opencv-python-headless==4.9.0.80
+weasyprint==62.1

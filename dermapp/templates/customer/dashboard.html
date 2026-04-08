@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard — DermAI{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="page-title">Patient Dashboard</div>
+    <div class="page-subtitle">Welcome back, {{ current_user.name }} 👋</div>
+  </div>
+  <a href="{{ url_for('customer.scan') }}" class="btn btn-primary">
+    📷 New Scan
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon teal">🔬</div>
+    <div>
+      <div class="stat-value" data-count="{{ total_scans }}">{{ total_scans }}</div>
+      <div class="stat-label">Total Scans</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div>
+      <div class="stat-value" data-count="{{ reviewed }}">{{ reviewed }}</div>
+      <div class="stat-label">Doctor Reviewed</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon amber">⏳</div>
+    <div>
+      <div class="stat-value" data-count="{{ pending }}">{{ pending }}</div>
+      <div class="stat-label">Awaiting Review</div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Reports -->
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div class="card-title" style="margin:0;">Recent Reports</div>
+    <a href="{{ url_for('customer.history') }}" class="btn btn-ghost btn-sm">View All →</a>
+  </div>
+
+  {% if reports %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Prediction</th>
+          <th>Confidence</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for report in reports %}
+        <tr>
+          <td>{{ report.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <strong style="color:var(--text-primary);">{{ report.predicted_label or 'N/A' }}</strong>
+            {% if report.predicted_class %}
+            <div style="font-size:11px;color:var(--text-muted);">{{ report.predicted_class }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if report.confidence %}
+            <span style="color:var(--accent-teal-light);font-weight:600;">{{ '%.1f'|format(report.confidence * 100) }}%</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{{ report.status }}">{{ report.status }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('customer.result', report_id=report.id) }}" class="btn btn-ghost btn-sm">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:40px;color:var(--text-muted);">
+    <div style="font-size:48px;margin-bottom:12px;">🔬</div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:8px;">No scans yet</div>
+    <div style="font-size:14px;margin-bottom:20px;">Upload a skin lesion image to get an AI-powered analysis</div>
+    <a href="{{ url_for('customer.scan') }}" class="btn btn-primary">📷 Start First Scan</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Info Banner -->
+<div class="card" style="margin-top:20px;background:linear-gradient(135deg,rgba(20,184,166,0.1),rgba(139,92,246,0.1));border-color:rgba(20,184,166,0.2);">
+  <div style="display:flex;gap:16px;align-items:center;">
+    <div style="font-size:32px;">💡</div>
+    <div>
+      <div style="font-weight:600;font-size:15px;margin-bottom:4px;">Early Detection Matters</div>
+      <div style="font-size:13px;color:var(--text-secondary);">
+        Our AI model analyzes skin lesion images using deep learning trained on 10,000+ dermoscopy images.
+        Always consult a certified dermatologist for medical diagnosis.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

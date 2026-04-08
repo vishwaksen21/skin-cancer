@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My Reports — DermAI{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="page-title">My Reports</div>
+    <div class="page-subtitle">All your skin analysis history</div>
+  </div>
+  <a href="{{ url_for('customer.scan') }}" class="btn btn-primary">📷 New Scan</a>
+</div>
+
+<div class="card">
+  {% if reports.items %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Scan</th>
+          <th>Prediction</th>
+          <th>Confidence</th>
+          <th>Risk</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for report in reports.items %}
+        {% set info = class_info_all.get(report.predicted_class, {}) %}
+        <tr>
+          <td style="color:var(--text-muted);">#{{ report.id }}</td>
+          <td>{{ report.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <img
+              src="{{ url_for('static', filename='uploads/' + report.image_filename) }}"
+              alt="Scan"
+              style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--glass-border);"
+            />
+          </td>
+          <td>
+            <strong style="color:var(--text-primary);">{{ report.predicted_label or 'Unknown' }}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">{{ report.predicted_class }}</div>
+          </td>
+          <td>
+            {% if report.confidence %}
+            <span style="font-weight:600;color:var(--accent-teal-light);">{{ '%.1f'|format(report.confidence * 100) }}%</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% set risk = info.get('risk', '') %}
+            {% if 'Malignant' in risk %}
+              <span class="badge badge-malignant">{{ risk }}</span>
+            {% elif 'Pre' in risk %}
+              <span class="badge badge-precancerous">{{ risk }}</span>
+            {% else %}
+              <span class="badge badge-benign">{{ risk or 'Benign' }}</span>
+            {% endif %}
+          </td>
+          <td><span class="badge badge-{{ report.status }}">{{ report.status }}</span></td>
+          <td>
+            <a href="{{ url_for('customer.result', report_id=report.id) }}" class="btn btn-ghost btn-sm">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if reports.pages > 1 %}
+  <div class="pagination">
+    {% if reports.has_prev %}
+      <a href="{{ url_for('customer.history', page=reports.prev_num) }}" class="page-link">‹ Prev</a>
+    {% endif %}
+    {% for p in reports.iter_pages() %}
+      {% if p %}
+        <a href="{{ url_for('customer.history', page=p) }}"
+           class="page-link {% if p == reports.page %}active{% endif %}">{{ p }}</a>
+      {% else %}
+        <span class="page-link" style="opacity:0.4;">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if reports.has_next %}
+      <a href="{{ url_for('customer.history', page=reports.next_num) }}" class="page-link">Next ›</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--text-muted);">
+    <div style="font-size:56px;margin-bottom:16px;">📭</div>
+    <div style="font-size:18px;font-weight:600;margin-bottom:8px;">No reports yet</div>
+    <div style="font-size:14px;margin-bottom:24px;">Start by uploading a skin lesion image for AI analysis.</div>
+    <a href="{{ url_for('customer.scan') }}" class="btn btn-primary btn-lg">📷 Create First Scan</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Login — DermAI{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🔬</div>
+      <div class="auth-title">Welcome Back</div>
+      <div class="auth-subtitle">Sign in to DermAI — Skin Cancer Detection System</div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger">⚠ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}" id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          class="form-control"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div style="position:relative;">
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-control"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+            style="padding-right:48px;"
+          />
+          <button type="button"
+            onclick="togglePassword('password')"
+            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-muted);">
+            👁
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+          <input type="checkbox" name="remember" style="accent-color:var(--accent-teal);" />
+          Remember me
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-btn">
+        🔐 Sign In
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+
+    <p style="text-align:center;font-size:14px;color:var(--text-muted);">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}" style="font-weight:600;">Create one →</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

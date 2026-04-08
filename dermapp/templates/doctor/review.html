@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Review Report #{{ report.id }} — DermAI{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="page-title">Patient Review</div>
+    <div class="page-subtitle">
+      Report #{{ report.id }} · {{ report.customer.name }} · {{ report.created_at.strftime('%B %d, %Y') }}
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{{ url_for('doctor.patients') }}" class="btn btn-ghost">← Back</a>
+    <a href="{{ url_for('api.download_pdf', report_id=report.id) }}" class="btn btn-primary" target="_blank">📄 Download PDF</a>
+  </div>
+</div>
+
+<!-- Hero -->
+<div class="result-hero" style="align-items:flex-start;">
+  <div style="display:flex; flex-direction:row; gap:16px; flex-wrap:wrap;">
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:11px;color:var(--text-muted);font-weight:600;text-align:center;text-transform:uppercase;letter-spacing:1px;">Original Scan</div>
+      <img src="{{ url_for('static', filename='uploads/' + report.image_filename) }}" alt="Skin lesion image" class="result-image" />
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:11px;color:var(--accent-teal-light);font-weight:600;text-align:center;text-transform:uppercase;letter-spacing:1px;">AI Detection Heatmap</div>
+      <img src="{{ url_for('static', filename='uploads/heatmap_' + report.image_filename) }}" alt="AI Heatmap" class="result-image" onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/' + report.image_filename) }}';" />
+    </div>
+  </div>
+  <div style="flex:1;min-width:0;margin-left:10px;">
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Patient</div>
+    <div style="font-size:20px;font-weight:700;color:var(--text-primary);">{{ report.customer.name }}</div>
+    <div style="font-size:13px;color:var(--text-muted);">{{ report.customer.email }}</div>
+
+    <div style="margin-top:16px;">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">AI Prediction</div>
+      <div class="result-class-name">{{ report.predicted_label }}</div>
+    </div>
+
+    <div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      {% set risk = class_info.get('risk', 'Unknown') %}
+      {% if 'Malignant' in risk %}
+        <span class="risk-indicator risk-malignant">⚠ {{ risk }}</span>
+      {% elif 'Pre' in risk %}
+        <span class="risk-indicator risk-precancerous">⚡ {{ risk }}</span>
+      {% else %}
+        <span class="risk-indicator risk-benign">✓ {{ risk }}</span>
+      {% endif %}
+      <span style="font-weight:600;font-size:22px;color:var(--accent-teal-light);">{{ '%.1f'|format((report.confidence or 0) * 100) }}%</span>
+      <span style="font-size:12px;color:var(--text-muted);">confidence</span>
+      <span class="badge badge-{{ report.status }}">{{ report.status }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="content-grid">
+  <!-- Left: Clinical info + probabilities -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">📊 Probability Breakdown</div>
+      {% for cls, prob in sorted_probs %}
+      {% set info = class_info_all.get(cls, {}) %}
+      <div class="conf-bar-wrapper">
+        <div class="conf-bar-label">
+          <span>{{ info.get('label', cls) }}</span>
+          <span style="font-weight:600;color:{% if cls == report.predicted_class %}var(--accent-teal-light){% else %}var(--text-secondary){% endif %};">
+            {{ '%.1f'|format(prob * 100) }}%
+          </span>
+        </div>
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" data-width="{{ (prob * 100)|round(1) }}"
+            style="background:{% if cls == report.predicted_class %}var(--gradient-main){% else %}rgba(148,163,184,0.3){% endif %};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Condition Overview</div>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.7;margin-bottom:12px;">
+        {{ class_info.get('description', 'No description available.') }}
+      </p>
+      {% if class_info.get('causes') %}
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;">Risk Factors:</div>
+      <ul class="causes-list">
+        {% for cause in class_info.causes %}
+        <li>{{ cause }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right: Add note + existing notes -->
+  <div>
+    <!-- Add Note Form -->
+    <div class="card" style="margin-bottom:20px;border-color:rgba(139,92,246,0.2);background:rgba(139,92,246,0.04);">
+      <div class="card-title">✍️ Add Medical Note</div>
+      <form method="POST" action="{{ url_for('doctor.review', report_id=report.id) }}">
+        <div class="form-group">
+          <label class="form-label">Medical Assessment / Comment</label>
+          <textarea
+            name="comment"
+            class="form-control"
+            placeholder="Enter your clinical observations, diagnosis commentary, or treatment recommendations…"
+            rows="5"
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Override AI Prediction (Optional)</label>
+          <select name="override_class" class="form-control">
+            <option value="">— Keep AI prediction —</option>
+            {% for cls in classes %}
+            {% set info = class_info_all.get(cls, {}) %}
+            <option value="{{ cls }}" {% if cls == report.predicted_class %}selected{% endif %}>
+              {{ info.get('label', cls) }} ({{ cls }}) — {{ info.get('risk','') }}
+            </option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">If your clinical assessment differs from the AI, you can override the classification here.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          🩺 Submit Medical Note
+        </button>
+      </form>
+    </div>
+
+    <!-- Existing Notes -->
+    <div class="card">
+      <div class="card-title">📝 Previous Notes
+        {% if notes %}
+        <span class="badge badge-reviewed" style="margin-left:8px;">{{ notes|length }}</span>
+        {% endif %}
+      </div>
+      {% if notes %}
+        {% for note in notes %}
+        <div class="note-card">
+          <div class="note-header">
+            <span class="note-doctor">Dr. {{ note.doctor.name }}</span>
+            <span class="note-date">{{ note.created_at.strftime('%b %d, %Y · %I:%M %p') }}</span>
+          </div>
+          <div class="note-text">{{ note.comment }}</div>
+          {% if note.override_label %}
+          <div style="margin-top:8px;padding:7px 12px;background:rgba(139,92,246,0.1);border-radius:6px;font-size:12px;color:var(--accent-violet-light);">
+            🔄 Override: <strong>{{ note.override_label }}</strong>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:14px;">No notes yet. Be the first to add clinical commentary.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

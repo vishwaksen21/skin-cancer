@@ -1,0 +1,22 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Database
+instance/
+
+# Testing
+.pytest_cache/
+.coverage
+
+# Uploads
+dermapp/static/uploads/
+app/static/uploads/
+
+# Large ML Weights (Exceeds GitHub 100MB limit without LFS)
+*.keras
+*.h5
+
+# OS Files
+.DS_Store

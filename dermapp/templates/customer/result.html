@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Result — {{ report.predicted_label }} — DermAI{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="page-title">Analysis Result</div>
+    <div class="page-subtitle">Report #{{ report.id }} · {{ report.created_at.strftime('%B %d, %Y at %I:%M %p') }}</div>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{{ url_for('customer.scan') }}" class="btn btn-ghost">📷 New Scan</a>
+    <a href="{{ url_for('customer.history') }}" class="btn btn-ghost">📋 History</a>
+    <a href="{{ url_for('api.download_pdf', report_id=report.id) }}" class="btn btn-primary" target="_blank">📄 Download PDF</a>
+  </div>
+</div>
+
+<!-- Hero Result Card -->
+<div class="result-hero" style="align-items:flex-start;">
+  <div style="display:flex; flex-direction:row; gap:16px; flex-wrap:wrap;">
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:11px;color:var(--text-muted);font-weight:600;text-align:center;text-transform:uppercase;letter-spacing:1px;">Original Scan</div>
+      <img src="{{ url_for('static', filename='uploads/' + report.image_filename) }}" alt="Skin lesion image" class="result-image" />
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="font-size:11px;color:var(--accent-teal-light);font-weight:600;text-align:center;text-transform:uppercase;letter-spacing:1px;">AI Detection Heatmap</div>
+      <img src="{{ url_for('static', filename='uploads/heatmap_' + report.image_filename) }}" alt="AI Heatmap" class="result-image" onerror="this.onerror=null;this.src='{{ url_for('static', filename='uploads/' + report.image_filename) }}';" />
+    </div>
+  </div>
+  <div style="flex:1;min-width:0;margin-left:10px;">
+    <div class="result-class-name">{{ report.predicted_label }}</div>
+    <div style="margin-top:10px;">
+      {% set risk = class_info.get('risk', 'Unknown') %}
+      {% if 'Malignant' in risk %}
+        <span class="risk-indicator risk-malignant">⚠ {{ risk }}</span>
+      {% elif 'Pre' in risk %}
+        <span class="risk-indicator risk-precancerous">⚡ {{ risk }}</span>
+      {% else %}
+        <span class="risk-indicator risk-benign">✓ {{ risk }}</span>
+      {% endif %}
+    </div>
+
+    <div class="result-confidence">{{ report.confidence | round(1) if report.confidence else '—' }}%</div>
+    <div class="result-confidence-label">Confidence Score</div>
+
+    <!-- Confidence bar -->
+    <div class="conf-bar-track" style="margin-top:12px;">
+      <div class="conf-bar-fill" data-width="{{ (report.confidence or 0) * 100 | round(1) }}"></div>
+    </div>
+
+    <div style="margin-top:16px;font-size:13px;color:var(--text-muted);">
+      Model: <strong style="color:var(--text-secondary);">{{ report.model_used or 'InceptionV3' }}</strong>
+      &nbsp;·&nbsp; Status: <span class="badge badge-{{ report.status }}">{{ report.status }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="content-grid">
+  <!-- Left: About this condition -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">📋 About This Condition</div>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.7;margin-bottom:16px;">
+        {{ class_info.get('description', 'No description available.') }}
+      </p>
+
+      {% if class_info.get('causes') %}
+      <div style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:10px;">Common Causes:</div>
+      <ul class="causes-list">
+        {% for cause in class_info.causes %}
+        <li>{{ cause }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    {% if class_info.get('recommendation') %}
+    <div class="card" style="background:rgba(20,184,166,0.06);border-color:rgba(20,184,166,0.2);">
+      <div class="card-title">🏥 Recommendation</div>
+      <p style="font-size:14px;color:var(--text-secondary);line-height:1.7;">
+        {{ class_info.recommendation }}
+      </p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Probability breakdown + Doctor notes -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">📊 Probability Breakdown</div>
+      {% for cls, prob in sorted_probs %}
+      {% set info = class_info_all.get(cls, {}) %}
+      <div class="conf-bar-wrapper">
+        <div class="conf-bar-label">
+          <span>{{ info.get('label', cls) }}</span>
+          <span style="font-weight:600;color:{% if cls == report.predicted_class %}var(--accent-teal-light){% else %}var(--text-secondary){% endif %};">
+            {{ '%.1f'|format(prob * 100) }}%
+          </span>
+        </div>
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" data-width="{{ (prob * 100) | round(1) }}"
+            style="background:{% if cls == report.predicted_class %}var(--gradient-main){% else %}rgba(148,163,184,0.3){% endif %};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Doctor Notes -->
+    <div class="card">
+      <div class="card-title">🩺 Doctor's Notes
+        {% if notes %}
+        <span class="badge badge-reviewed" style="margin-left:8px;">{{ notes|length }} note{% if notes|length>1 %}s{% endif %}</span>
+        {% endif %}
+      </div>
+      {% if notes %}
+        {% for note in notes %}
+        <div class="note-card">
+          <div class="note-header">
+            <span class="note-doctor">Dr. {{ note.doctor.name }}</span>
+            <span class="note-date">{{ note.created_at.strftime('%b %d, %Y') }}</span>
+          </div>
+          <div class="note-text">{{ note.comment }}</div>
+          {% if note.override_label %}
+          <div style="margin-top:10px;padding:8px 12px;background:rgba(139,92,246,0.1);border-radius:var(--radius-sm);font-size:12px;color:var(--accent-violet-light);">
+            🔄 Doctor's Assessment: <strong>{{ note.override_label }}</strong>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:24px;color:var(--text-muted);">
+          <div style="font-size:32px;margin-bottom:8px;">⏳</div>
+          <div style="font-size:14px;">Awaiting doctor review</div>
+          <div style="font-size:12px;margin-top:4px;">A doctor will review your report and add notes.</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Disclaimer -->
+<div class="card" style="margin-top:20px;background:rgba(239,68,68,0.04);border-color:rgba(239,68,68,0.15);">
+  <div style="display:flex;gap:12px;">
+    <span style="font-size:20px;flex-shrink:0;">⚕️</span>
+    <div style="font-size:12px;color:var(--text-muted);">
+      <strong style="color:#fca5a5;">Medical Disclaimer:</strong>
+      This AI prediction is for informational purposes only. It is not a substitute for professional medical advice,
+      diagnosis, or treatment. Always seek the advice of a qualified dermatologist.
+    </div>
+  </div>
+</div>
+{% endblock %}

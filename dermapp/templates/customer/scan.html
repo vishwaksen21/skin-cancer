@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}New Scan — DermAI{% endblock %}
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="page-title">New Scan</div>
+    <div class="page-subtitle">Upload or capture a skin lesion image for AI analysis</div>
+  </div>
+</div>
+
+<div style="max-width:700px;margin:0 auto;">
+  <!-- Tabs -->
+  <div style="display:flex;gap:0;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:4px;margin-bottom:24px;">
+    <button id="tab-upload" class="role-tab active" type="button" style="flex:1;cursor:pointer;border:none;font-family:var(--font);">📂 Upload Image</button>
+    <button id="tab-camera" class="role-tab" type="button" style="flex:1;cursor:pointer;border:none;font-family:var(--font);">📷 Use Camera</button>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="scan-form" action="{{ url_for('customer.scan') }}">
+    <!-- Upload Panel -->
+    <div id="panel-upload">
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" name="image_file" id="file-input" accept="image/png,image/jpeg,image/jpg,image/webp" />
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-text">Drag & drop or click to upload</div>
+        <div class="upload-hint">Supports PNG, JPG, WEBP · Max 16MB</div>
+      </div>
+    </div>
+
+    <!-- Camera Panel -->
+    <div id="panel-camera" style="display:none;text-align:center;">
+      <video id="camera-video" autoplay playsinline class="camera-preview" style="display:none;width:100%;border-radius:var(--radius-md);border:1px solid var(--glass-border);"></video>
+      <canvas id="camera-canvas" style="display:none;"></canvas>
+      <img id="camera-capture-preview" src="" alt="Captured" style="display:none;max-width:100%;border-radius:var(--radius-md);border:1px solid var(--accent-teal);" />
+
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+        <button type="button" onclick="startCamera()" class="btn btn-ghost" id="btn-start-camera">📷 Start Camera</button>
+        <button type="button" onclick="capturePhoto()" class="btn btn-primary" id="btn-capture" style="display:none;">📸 Capture</button>
+        <button type="button" onclick="startCamera()" class="btn btn-ghost" id="btn-retake" style="display:none;">🔄 Retake</button>
+      </div>
+      <input type="hidden" name="camera_image" id="camera-image-input" />
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-section" style="display:none;margin-top:20px;">
+      <img id="img-preview" src="" alt="Preview" class="img-preview visible"
+        style="display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:var(--radius-md);margin:0 auto;border:1px solid var(--glass-border);" />
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="card" style="margin-top:24px;background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.2);">
+      <div style="display:flex;gap:12px;">
+        <span style="font-size:20px;flex-shrink:0;">⚠️</span>
+        <div style="font-size:13px;color:var(--text-secondary);">
+          <strong style="color:#f59e0b;">Medical Disclaimer:</strong>
+          This AI tool is for informational purposes only and does not replace professional medical advice.
+          Always consult a certified dermatologist for diagnosis and treatment.
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full btn-lg" style="margin-top:20px;">
+      🔬 Analyze Image
+    </button>
+  </form>
+
+  <!-- Tips -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-title">📌 Tips for Best Results</div>
+    <ul style="list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      {% for tip in [
+        ('💡', 'Good lighting — use natural light'),
+        ('🔍', 'Sharp, in-focus image'),
+        ('📐', 'Center the lesion in frame'),
+        ('🚫', 'Avoid flash glare'),
+        ('📏', 'Include surrounding skin'),
+        ('🧹', 'Clean, unobstructed area'),
+      ] %}
+      <li style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);">
+        <span>{{ tip[0] }}</span><span>{{ tip[1] }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<script>
+// Show retake button after capture
+const origCapture = window.capturePhoto;
+window.capturePhoto = function() {
+  origCapture();
+  document.getElementById('btn-capture').style.display = 'none';
+  document.getElementById('btn-retake').style.display = 'inline-flex';
+};
+</script>
+{% endblock %}

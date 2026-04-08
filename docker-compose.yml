@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./instance:/app/instance
+      - ./dermapp/static/uploads:/app/dermapp/static/uploads
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=production-secret-key-123456
+      # By default uses SQLite mounted volume
+      - DATABASE_URL=sqlite:////app/instance/app.db
+    restart: unless-stopped
